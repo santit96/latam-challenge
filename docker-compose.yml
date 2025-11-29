@@ -1,0 +1,11 @@
+services:
+  api:
+    container_name: latam-challenge-api
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/challenge
+    env_file:
+      - .env
+    
