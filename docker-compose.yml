@@ -1,7 +1,10 @@
+# Development docker-compose configuration
 services:
   api:
     container_name: latam-challenge-api
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
     ports:
       - "8000:8000"
     volumes:
@@ -9,6 +12,8 @@ services:
       - model-artifacts:/challenge/artifacts
     env_file:
       - .env
+    environment:
+      - ENV=development
 
 volumes:
   model-artifacts:

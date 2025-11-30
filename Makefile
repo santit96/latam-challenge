@@ -24,7 +24,7 @@ install:		## Install dependencies
 	pip install -r requirements-dev.txt
 	pip install -r requirements-test.txt
 
-STRESS_URL = http://127.0.0.1:8000
+STRESS_URL = https://latam-challenge-205746436018.southamerica-east1.run.app
 .PHONY: stress-test
 stress-test:
 	# change stress url to your deployed app
@@ -46,10 +46,13 @@ service-test:			## Run service tests and coverage
 	mkdir reports || true
 	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests/service
 
-.PHONY: test-all
-test-all:			## Run all tests and coverage
 	mkdir reports || true
 	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests/
+
+.PHONY: test-all
+test-all:			## Run all tests and coverage (excluding stress tests)
+	mkdir reports || true
+	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests --ignore=tests/stress
 
 .PHONY: build
 build:			## Build locally the python artifact
