@@ -24,21 +24,21 @@ jobs:
 
       - name: Configure Docker for GCP
         run: |
-          gcloud auth configure-docker
+          gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev
 
       - name: Build Docker image
         run: |
-          docker build -t gcr.io/${{ secrets.GCP_PROJECT_ID }}/latam-challenge:${{ github.sha }} .
+          docker build -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }} .
 
       - name: Push Docker image
         run: |
-          docker push gcr.io/${{ secrets.GCP_PROJECT_ID }}/latam-challenge:${{ github.sha }}
+          docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }}
 
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@v3
         with:
           service: latam-challenge
-          image: gcr.io/${{ secrets.GCP_PROJECT_ID }}/latam-challenge:${{ github.sha }}
+          image: ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }}
           region: ${{ secrets.GCP_REGION }}
           allow-unauthenticated: true
 
