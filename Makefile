@@ -46,10 +46,13 @@ service-test:			## Run service tests and coverage
 	mkdir reports || true
 	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests/service
 
-.PHONY: test-all
-test-all:			## Run all tests and coverage
 	mkdir reports || true
 	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests/
+
+.PHONY: test-all
+test-all:			## Run all tests and coverage (excluding stress tests)
+	mkdir reports || true
+	pytest --cov-config=.coveragerc --cov-report term --cov-report html:reports/html --cov-report xml:reports/coverage.xml --junitxml=reports/junit.xml --cov=challenge tests --ignore=tests/stress
 
 .PHONY: build
 build:			## Build locally the python artifact
