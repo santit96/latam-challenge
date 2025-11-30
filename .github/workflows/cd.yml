@@ -33,23 +33,24 @@ jobs:
             exit 1
           fi
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
         with:
-          python-version: '3.11'
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      - name: Install gcloud CLI
+      - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v3
-        with:
-          project_id: ${{ secrets.GCP_PROJECT_ID }}
-          service_account_key: ${{ secrets.GCP_SA_KEY }}
-          export_default_credentials: true
 
       - name: Verify gcloud auth and project
         run: |
           gcloud auth list
           gcloud config set project "$PROJECT_ID"
-          gcloud services enable artifactregistry.googleapis.com run.googleapis.com --quiet || true
+          gcloud services enable artifactregistry.googleapis.com run.googleapis.com --quiet
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
 
       - name: Ensure Artifact Registry repository exists
         run: |
