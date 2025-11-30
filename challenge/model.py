@@ -62,6 +62,11 @@ class DelayModel:
             pd.DataFrame: features.
         """
         features = self._create_cat_feature_dummies(data, CAT_COLUMNS)
+
+        for feature in TOP_10_FEATURES:
+            if feature not in features.columns:
+                features[feature] = 0
+
         top_features = features[TOP_10_FEATURES]
 
         if target_column:

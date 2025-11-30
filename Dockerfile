@@ -15,6 +15,7 @@ RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+RUN python -c "from challenge.delay_detection_service import train_and_save_model; train_and_save_model('/challenge/data/data.csv')"
 
 EXPOSE 8000
 
