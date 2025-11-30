@@ -7,8 +7,22 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: ${{ secrets.GCP_REGION }}
+      REPO: latam-challenge-image
+      IMAGE_NAME: latam-challenge-image
+      IMAGE_TAG: ${{ github.sha }}
+      REGISTRY_HOST: ${{ secrets.GCP_REGION }}-docker.pkg.dev
+      IMAGE_URI: ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }}
     steps:
       - uses: actions/checkout@v3
+
+      - name: Validate required secrets
+        run: |
+          test -n "$PROJECT_ID" || (echo 'GCP_PROJECT_ID secret is missing' && exit 1)
+          test -n "$REGION" || (echo 'GCP_REGION secret is missing' && exit 1)
+          test -n "${{ secrets.GCP_SA_KEY }}" || (echo 'GCP_SA_KEY secret is missing' && exit 1)
 
       - name: Set up Python
         uses: actions/setup-python@v4
@@ -22,26 +36,40 @@ jobs:
           service_account_key: ${{ secrets.GCP_SA_KEY }}
           export_default_credentials: true
 
-      - name: Configure Docker for GCP
+      - name: Verify gcloud auth and project
         run: |
-          gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev
+          gcloud auth list
+          gcloud config set project "$PROJECT_ID"
+          gcloud services enable artifactregistry.googleapis.com run.googleapis.com --quiet || true
+
+      - name: Ensure Artifact Registry repository exists
+        run: |
+          gcloud artifacts repositories describe "$REPO" --location="$REGION" || \
+          gcloud artifacts repositories create "$REPO" \
+            --repository-format=docker \
+            --location="$REGION" \
+            --description="Docker images for LATAM Challenge"
+
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker "$REGISTRY_HOST" --quiet
 
       - name: Build Docker image
         run: |
-          docker build -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }} .
+          docker build -t "$IMAGE_URI" .
 
       - name: Push Docker image
         run: |
-          docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }}
+          docker push "$IMAGE_URI"
 
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@v3
         with:
           service: latam-challenge
-          image: ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/latam-challenge-image/latam-challenge-image:${{ github.sha }}
-          region: ${{ secrets.GCP_REGION }}
+          image: ${{ env.IMAGE_URI }}
+          region: ${{ env.REGION }}
           allow-unauthenticated: true
 
       - name: Show Cloud Run URL
         run: |
-          gcloud run services describe latam-challenge --region ${{ secrets.GCP_REGION }} --format 'value(status.url)'
+          gcloud run services describe latam-challenge --region "$REGION" --format 'value(status.url)'
