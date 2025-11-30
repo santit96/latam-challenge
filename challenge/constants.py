@@ -1,4 +1,5 @@
 CAT_COLUMNS = ["OPERA", "TIPOVUELO", "MES"]
+VALID_TIPOVUELO = ["N", "I"]
 DATAPATH = "../data/data.csv"
 MODEL_PATH = "artifacts/model.pkl"
 TOP_10_FEATURES = [

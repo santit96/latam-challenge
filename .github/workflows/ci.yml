@@ -34,11 +34,8 @@ jobs:
       - name: Install dependencies
         run: make install
 
-      - name: Run model tests
-        run: make model-test
-
-      - name: Run service tests
-        run: make service-test
+      - name: Run all tests
+        run: make test-all
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
