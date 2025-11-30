@@ -40,6 +40,7 @@ ENV/
 htmlcov/
 .tox/
 .nox/
+reports/
 
 # Environment variables
 .env
@@ -61,3 +62,4 @@ dmypy.json
 
 # pytype
 .pytype/
+*.pkl
