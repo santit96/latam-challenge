@@ -50,18 +50,14 @@ class TestDelayDetectionService(unittest.TestCase):
             }
         )
 
-    @patch("challenge.delay_detection_service.DelayModel")
-    def test_predict_delay_calls_model_correctly(self, mock_model_class):
-        """Test that predict_delay instantiates model and calls methods in correct order"""
+    def test_predict_delay_calls_model_correctly(self):
+        """Test that predict_delay calls model methods in correct order"""
         mock_model_instance = MagicMock()
-        mock_model_class.return_value = mock_model_instance
         mock_model_instance.preprocess.return_value = self.sample_features
         mock_model_instance.predict.return_value = [0, 1, 0]
 
-        result = predict_delay(self.sample_data_dict)
+        result = predict_delay(mock_model_instance, self.sample_data_dict)
 
-        mock_model_class.assert_called_once()
-        mock_model_instance.load_model.assert_called_once()
         mock_model_instance.preprocess.assert_called_once()
         call_args = mock_model_instance.preprocess.call_args
         assert_frame_equal(call_args.kwargs["data"], self.sample_data)
