@@ -40,6 +40,7 @@ ENV/
 htmlcov/
 .tox/
 .nox/
+reports/
 
 # Environment variables
 .env

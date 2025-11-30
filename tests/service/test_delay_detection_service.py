@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
+from pandas.testing import assert_frame_equal
 
 from challenge.delay_detection_service import predict_delay, train_and_save_model
 
@@ -9,15 +10,30 @@ from challenge.delay_detection_service import predict_delay, train_and_save_mode
 class TestDelayDetectionService(unittest.TestCase):
 
     def setUp(self) -> None:
-        self.sample_data = pd.DataFrame(
+        self.sample_data_dict = [
             {
-                "OPERA": ["Grupo LATAM", "Sky Airline", "Copa Air"],
-                "TIPOVUELO": ["I", "I", "N"],
-                "MES": [7, 10, 12],
-                "Fecha-I": ["2023-01-01 10:00:00", "2023-02-01 14:00:00", "2023-03-01 08:00:00"],
-                "Fecha-O": ["2023-01-01 10:20:00", "2023-02-01 14:45:00", "2023-03-01 08:10:00"],
-            }
-        )
+                "OPERA": "Grupo LATAM",
+                "TIPOVUELO": "I",
+                "MES": 7,
+                "Fecha-I": "2023-01-01 10:00:00",
+                "Fecha-O": "2023-01-01 10:20:00",
+            },
+            {
+                "OPERA": "Sky Airline",
+                "TIPOVUELO": "I",
+                "MES": 10,
+                "Fecha-I": "2023-02-01 14:00:00",
+                "Fecha-O": "2023-02-01 14:45:00",
+            },
+            {
+                "OPERA": "Copa Air",
+                "TIPOVUELO": "N",
+                "MES": 12,
+                "Fecha-I": "2023-03-01 08:00:00",
+                "Fecha-O": "2023-03-01 08:10:00",
+            },
+        ]
+        self.sample_data = pd.DataFrame(self.sample_data_dict)
 
         self.sample_features = pd.DataFrame(
             {
@@ -42,11 +58,13 @@ class TestDelayDetectionService(unittest.TestCase):
         mock_model_instance.preprocess.return_value = self.sample_features
         mock_model_instance.predict.return_value = [0, 1, 0]
 
-        result = predict_delay(self.sample_data)
+        result = predict_delay(self.sample_data_dict)
 
         mock_model_class.assert_called_once()
         mock_model_instance.load_model.assert_called_once()
-        mock_model_instance.preprocess.assert_called_once_with(data=self.sample_data)
+        mock_model_instance.preprocess.assert_called_once()
+        call_args = mock_model_instance.preprocess.call_args
+        assert_frame_equal(call_args.kwargs["data"], self.sample_data)
         mock_model_instance.predict.assert_called_once_with(self.sample_features)
         assert result == [0, 1, 0]
 

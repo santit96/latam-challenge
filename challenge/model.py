@@ -1,7 +1,6 @@
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Union
 
 import joblib
 import numpy as np
@@ -10,7 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
 
-from challenge.constants import MODEL_PATH, TOP_10_FEATURES
+from challenge.constants import CAT_COLUMNS, MODEL_PATH, TOP_10_FEATURES
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +39,16 @@ class DelayModel:
         """
         return np.where(data["min_diff"] > threshold_in_minutes, 1, 0)
 
+    def _create_cat_feature_dummies(self, data: pd.DataFrame, cat_columns: list[str]) -> pd.DataFrame:
+        dummies = [pd.get_dummies(data[column], prefix=column) for column in cat_columns]
+        return pd.concat(
+            dummies,
+            axis=1,
+        )
+
     def preprocess(
         self, data: pd.DataFrame, target_column: str = None
-    ) -> Union(tuple[pd.DataFrame, pd.DataFrame], pd.DataFrame):
+    ) -> tuple[pd.DataFrame, pd.DataFrame] | pd.DataFrame:
         """
         Prepare raw data for training or predict.
 
@@ -55,19 +61,14 @@ class DelayModel:
             or
             pd.DataFrame: features.
         """
-        features = pd.concat(
-            [
-                pd.get_dummies(data["OPERA"], prefix="OPERA"),
-                pd.get_dummies(data["TIPOVUELO"], prefix="TIPOVUELO"),
-                pd.get_dummies(data["MES"], prefix="MES"),
-            ],
-            axis=1,
-        )
+        features = self._create_cat_feature_dummies(data, CAT_COLUMNS)
         top_features = features[TOP_10_FEATURES]
+
         if target_column:
             data["min_diff"] = data.apply(self._calculate_min_diff, axis=1)
             data[target_column] = self._get_delay(data)
-        return top_features, data[target_column] if target_column else top_features
+            return top_features, data[[target_column]]
+        return top_features
 
     def fit(self, features: pd.DataFrame, target: pd.DataFrame) -> None:
         """
@@ -77,8 +78,9 @@ class DelayModel:
             features (pd.DataFrame): preprocessed data.
             target (pd.DataFrame): target.
         """
+        target_series = target.iloc[:, 0] if isinstance(target, pd.DataFrame) else target
         x_train, x_test, y_train, y_test = train_test_split(
-            features, target, test_size=0.33, random_state=42, stratify=target
+            features, target_series, test_size=0.33, random_state=42, stratify=target_series
         )
         n_y0 = len(y_train[y_train == 0])
         n_y1 = len(y_train[y_train == 1])
