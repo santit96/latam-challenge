@@ -202,3 +202,14 @@ Run stress tests (against deployed API):
 ```bash
 make stress-test
 ```
+
+
+## Potential Improvements
+
+While the current implementation provides a solid production baseline, there are several areas where the project could be improved:
+
+- Experiment tracking & model versioning: add an experiment tracker (e.g., MLflow) to record runs, parameters, metrics and artifacts. Use model versioning to tag production candidates and enable rollbacks. This lets us pick the best model and compare training metrics with production behavior.
+- Observability & monitoring: log predictions and outcomes to a DB (or event store), monitor data drift and performance, and add alerts (Prometheus/Grafana, Sentry). This enables troubleshooting and checks in production.
+- Model improvements: try richer features (time windows, origin/destination encodings, etc.), collect more labeled data, and run hyperparameter search and cross-validation to potentially improve predictions.
+- Deployment policy: Now model is deployed on every push to main. The best would be to only deploy a new model when it demonstrates meaningful improvement over the current production model or when data distribution changes require it.
+- Scalability & latency: we could add caching for frequent requests, and use async workers with fastapi async tools for higher concurrency.
